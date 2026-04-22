@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>ERCA — Emergency Response</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:#080b10; --surface:#0f1319; --card:#151b25;
+    --border:#1e2738; --red:#ff2d2d; --orange:#ff7a2d;
+    --yellow:#ffd02d; --green:#2dffaa; --blue:#2d8eff;
+    --text:#e4ecf7; --muted:#5a6a8a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:'DM Sans',sans-serif;
+    min-height:100vh;max-width:430px;margin:0 auto;
+    padding-bottom:80px;overflow-x:hidden;
+  }
+  .statusbar{
+    background:#000;padding:10px 20px 8px;
+    display:flex;justify-content:space-between;align-items:center;
+    position:sticky;top:0;z-index:100;
+  }
+  .statusbar-logo{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:18px;color:var(--red);letter-spacing:3px;}
+  .statusbar-right{display:flex;align-items:center;gap:10px;}
+  .live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.4s ease-in-out infinite;}
+  .statusbar-time{color:var(--muted);font-size:12px;}
+  .tabbar{background:#000;display:flex;border-bottom:1px solid var(--border);position:sticky;top:42px;z-index:99;}
+  .tab{
+    flex:1;padding:12px 0;background:none;border:none;color:var(--muted);
+    font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.5px;
+    cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;
+  }
+  .tab.active{color:var(--text);border-bottom-color:var(--red);}
+  .screen{display:none;padding:16px;animation:slideUp 0.3s ease;}
+  .screen.active{display:block;}
+  .label{font-size:10px;letter-spacing:2.5px;color:var(--muted);margin-bottom:10px;}
+  .type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  .type-btn{
+    background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:16px 10px;cursor:pointer;color:var(--muted);
+    font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;letter-spacing:1px;
+    display:flex;flex-direction:column;align-items:center;gap:6px;transition:all 0.2s;
+  }
+  .type-btn .icon{font-size:26px;}
+  .sel-FIRE   {background:#ff2d2d18!important;border-color:var(--red)!important;   color:var(--red)!important;}
+  .sel-MEDICAL{background:#ff7a2d18!important;border-color:var(--orange)!important;color:var(--orange)!important;}
+  .sel-FLOOD  {background:#2d8eff18!important;border-color:var(--blue)!important;  color:var(--blue)!important;}
+  .sel-CRIME  {background:#ffd02d18!important;border-color:var(--yellow)!important;color:var(--yellow)!important;}
+  .sos-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;padding:10px 0 20px;}
+  .sos-ring-wrap{position:relative;width:150px;height:150px;}
+  .sos-ring{position:absolute;inset:0;border-radius:50%;background:var(--red);opacity:0;animation:pulseRing 1.6s ease-out infinite;}
+  .sos-ring:nth-child(2){animation-delay:0.6s;}
+  .sos-btn{
+    position:relative;z-index:1;width:150px;height:150px;border-radius:50%;
+    background:radial-gradient(circle at 38% 32%,#ff5555,#bb0000);
+    border:3px solid var(--red);color:#fff;
+    font-family:'Rajdhani',sans-serif;font-weight:700;font-size:28px;letter-spacing:4px;
+    cursor:pointer;box-shadow:0 0 40px #ff2d2d55;transition:all 0.3s;
+  }
+  .sos-btn.sent{
+    background:radial-gradient(circle at 38% 32%,#2dffaa44,#00aa6644);
+    border-color:var(--green);color:var(--green);box-shadow:0 0 40px #2dffaa44;font-size:16px;
+  }
+  .sos-btn:disabled{opacity:0.4;cursor:not-allowed;box-shadow:none;}
+  .sos-hint{color:var(--muted);font-size:11px;letter-spacing:1px;text-align:center;}
+  textarea{
+    width:100%;background:var(--surface);border:1px solid var(--border);
+    border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;
+    font-size:14px;padding:12px;resize:none;outline:none;transition:border-color 0.2s;
+  }
+  textarea:focus{border-color:var(--red);}
+  .alert-box{border-radius:12px;padding:14px;margin-top:12px;animation:slideUp 0.3s ease;}
+  .alert-box.success{background:#2dffaa11;border:1px solid var(--green);}
+  .alert-box.error  {background:#ff2d2d11;border:1px solid var(--red);}
+  .alert-title{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;letter-spacing:2px;margin-bottom:8px;}
+  .alert-row{font-size:12px;color:var(--muted);line-height:1.9;}
+  .alert-row span{color:var(--text);}
+  .stats-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 6px;text-align:center;}
+  .stat-num{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:30px;line-height:1;}
+  .stat-lbl{font-size:9px;letter-spacing:2px;color:var(--muted);margin-top:3px;}
+  .incident-card{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;transition:all 0.2s;
+  }
+  .inc-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .inc-type{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;letter-spacing:1px;}
+  .inc-loc{font-size:11px;color:var(--muted);margin-top:3px;}
+  .risk-badge{border-radius:4px;padding:3px 8px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;}
+  .inc-actions{display:flex;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+  .inc-btn{
+    flex:1;padding:9px 0;border-radius:8px;font-family:'Rajdhani',sans-serif;
+    font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;
+    transition:all 0.2s;border:1px solid var(--border);background:var(--surface);color:var(--muted);
+  }
+  .inc-btn.primary{background:var(--red);border-color:var(--red);color:#fff;}
+  .my-incident{
+    border-radius:14px;padding:16px;margin-bottom:14px;
+    background:linear-gradient(135deg,#ff2d2d0a,#ff7a2d0a);
+    border:1px solid var(--red);animation:flashBorder 2s ease-in-out infinite;
+  }
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;}
+  .detail-cell{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center;}
+  .detail-val{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:17px;color:var(--text);}
+  .detail-lbl{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:2px;}
+  .status-row{display:flex;gap:6px;margin-bottom:16px;}
+  .status-btn{
+    flex:1;padding:10px 2px;background:var(--card);border:1px solid var(--border);
+    border-radius:8px;color:var(--muted);font-family:'Rajdhani',sans-serif;
+    font-weight:700;font-size:9px;letter-spacing:0.5px;cursor:pointer;transition:all 0.2s;
+  }
+  .status-btn.active-status{background:#2d8eff22;border-color:var(--blue);color:var(--blue);}
+  .ai-brief{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;}
+  .ai-brief-title{font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;}
+  .ai-tip{font-size:12px;color:var(--text);line-height:1.5;padding:7px 0;border-bottom:1px solid var(--border);}
+  .ai-tip:last-child{border-bottom:none;}
+  .loading{text-align:center;color:var(--muted);padding:30px;font-size:13px;letter-spacing:1px;line-height:2;}
+  .spinner{
+    display:inline-block;width:20px;height:20px;
+    border:2px solid var(--border);border-top-color:var(--red);
+    border-radius:50%;animation:spin 0.8s linear infinite;
+    margin-right:8px;vertical-align:middle;
+  }
+  .refresh-btn{
+    width:100%;padding:12px;background:var(--card);border:1px solid var(--border);
+    border-radius:10px;color:var(--muted);font-family:'Rajdhani',sans-serif;
+    font-weight:700;font-size:12px;letter-spacing:2px;cursor:pointer;margin-bottom:14px;transition:all 0.2s;
+  }
+  @keyframes blink     {0%,100%{opacity:1}50%{opacity:0.2}}
+  @keyframes pulseRing {0%{transform:scale(0.85);opacity:0.6}100%{transform:scale(2);opacity:0}}
+  @keyframes slideUp   {from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+  @keyframes flashBorder{0%,100%{border-color:var(--red)}50%{border-color:#ff6060;box-shadow:0 0 14px #ff2d2d33}}
+  @keyframes spin      {to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="statusbar">
+  <div class="statusbar-logo">⚡ ERCA</div>
+  <div class="statusbar-right">
+    <div class="live-dot"></div>
+    <div class="statusbar-time" id="clock">--:--</div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <button class="tab active" onclick="switchTab('citizen')"   id="tab-citizen">👤 CITIZEN</button>
+  <button class="tab"        onclick="switchTab('dispatch')"  id="tab-dispatch">🖥️ DISPATCH</button>
+  <button class="tab"        onclick="switchTab('responder')" id="tab-responder">🚒 RESPONDER</button>
+</div>
+
+<!-- ══ CITIZEN ══ -->
+<div class="screen active" id="screen-citizen">
+  <div class="label" style="margin-top:8px">SELECT EMERGENCY TYPE</div>
+  <div class="type-grid">
+    <button class="type-btn" onclick="selectType('FIRE')"    id="type-FIRE">   <span class="icon">🔥</span>FIRE</button>
+    <button class="type-btn" onclick="selectType('MEDICAL')" id="type-MEDICAL"><span class="icon">🚑</span>MEDICAL</button>
+    <button class="type-btn" onclick="selectType('FLOOD')"   id="type-FLOOD">  <span class="icon">🌊</span>FLOOD</button>
+    <button class="type-btn" onclick="selectType('CRIME')"   id="type-CRIME">  <span class="icon">🚨</span>CRIME</button>
+  </div>
+  <div class="label">DESCRIBE THE EMERGENCY (optional)</div>
+  <textarea id="desc" rows="3" placeholder="e.g. House fire, children may be inside..."></textarea>
+  <div class="sos-wrap" style="margin-top:20px">
+    <div class="sos-ring-wrap">
+      <div class="sos-ring"></div>
+      <div class="sos-ring"></div>
+      <button class="sos-btn" id="sos-btn" onclick="sendSOS()" disabled>SOS</button>
+    </div>
+    <div class="sos-hint" id="sos-hint">SELECT TYPE FIRST</div>
+  </div>
+  <div id="sos-result"></div>
+</div>
+
+<!-- ══ DISPATCH ══ -->
+<div class="screen" id="screen-dispatch">
+  <button class="refresh-btn" onclick="loadDispatch()">↻ REFRESH INCIDENTS</button>
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="stat-num" style="color:var(--red)">—</div><div class="stat-lbl">ACTIVE</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--blue)">—</div><div class="stat-lbl">RESPONDING</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--green)">—</div><div class="stat-lbl">RESOLVED</div></div>
+  </div>
+  <div class="label">LIVE INCIDENTS</div>
+  <div id="incidents-list"><div class="loading"><span class="spinner"></span>LOADING...</div></div>
+</div>
+
+<!-- ══ RESPONDER ══ -->
+<div class="screen" id="screen-responder">
+  <div class="my-incident">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div class="inc-type" style="color:var(--red);font-size:18px">🔥 FIRE — ACTIVE</div>
+        <div style="font-size:13px;color:var(--text);margin-top:4px">Block 4, Umlazi Township</div>
+        <div class="inc-loc">Assigned 2 minutes ago</div>
+      </div>
+      <div class="risk-badge" style="background:#ff2d2d22;border:1px solid var(--red);color:var(--red)">AI 92%</div>
+    </div>
+  </div>
+  <div class="detail-grid">
+    <div class="detail-cell"><div style="font-size:20px">🕐</div><div class="detail-val">4 min</div><div class="detail-lbl">ETA</div></div>
+    <div class="detail-cell"><div style="font-size:20px">📍</div><div class="detail-val">2.3 km</div><div class="detail-lbl">DISTANCE</div></div>
+    <div class="detail-cell"><div style="font-size:20px">👥</div><div class="detail-val">2</div><div class="detail-lbl">TRAPPED</div></div>
+    <div class="detail-cell"><div style="font-size:20px">⚠️</div><div class="detail-val">HIGH</div><div class="detail-lbl">RISK</div></div>
+  </div>
+  <div class="label">UPDATE YOUR STATUS</div>
+  <div class="status-row">
+    <button class="status-btn"               onclick="setStatus(this)">STANDBY</button>
+    <button class="status-btn active-status" onclick="setStatus(this)">EN ROUTE</button>
+    <button class="status-btn"               onclick="setStatus(this)">ON SCENE</button>
+    <button class="status-btn"               onclick="setStatus(this)">COMPLETE</button>
+  </div>
+  <div class="ai-brief">
+    <div class="ai-brief-title">🤖 AI BRIEFING</div>
+    <div class="ai-tip">› 2-storey residential, likely wood-frame construction</div>
+    <div class="ai-tip">› Wind 18km/h SW — fire spread risk toward block 5</div>
+    <div class="ai-tip">› Nearest hydrant: 80m NE on Bhekinhlanhla Rd</div>
+    <div class="ai-tip">› 2 occupants reported — evacuation unconfirmed</div>
+  </div>
+</div>
+
+<script>
+  // ── YOUR SERVER IP ──
+  const API = 'http://192.168.251.139:8000';
+
+  // Clock
+  setInterval(() => {
+    document.getElementById('clock').textContent =
+      new Date().toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
+  }, 1000);
+
+  // Tab switching
+  function switchTab(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+    if (name === 'dispatch') loadDispatch();
+  }
+
+  // ── CITIZEN ──
+  let selectedType = null;
+
+  function selectType(type) {
+    selectedType = type;
+    document.querySelectorAll('.type-btn').forEach(b => b.className = 'type-btn');
+    document.getElementById('type-' + type).classList.add('sel-' + type);
+    document.getElementById('sos-btn').disabled = false;
+    document.getElementById('sos-hint').textContent = 'TAP TO SEND EMERGENCY ALERT';
+  }
+
+  async function sendSOS() {
+    if (!selectedType) return;
+    const btn  = document.getElementById('sos-btn');
+    const hint = document.getElementById('sos-hint');
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    let lat = -29.8587, lng = 30.9832;
+    try {
+      const pos = await new Promise((res,rej) =>
+        navigator.geolocation.getCurrentPosition(res, rej, {timeout:5000}));
+      lat = pos.coords.latitude;
+      lng = pos.coords.longitude;
+    } catch(e) {}
+
+    try {
+      const res  = await fetch(API + '/incidents', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          type: selectedType, latitude: lat, longitude: lng,
+          description: document.getElementById('desc').value || ''
+        })
+      });
+      const data = await res.json();
+      btn.classList.add('sent');
+      btn.textContent = '✓ SENT';
+      hint.textContent = 'RESPONDERS NOTIFIED • ETA 4 MIN';
+      const rc = data.risk_score >= 80 ? '#ff2d2d' : data.risk_score >= 60 ? '#ff7a2d' : '#ffd02d';
+      document.getElementById('sos-result').innerHTML = `
+        <div class="alert-box success">
+          <div class="alert-title" style="color:var(--green)">✓ ALERT DISPATCHED</div>
+          <div class="alert-row">
+            📍 GPS coordinates captured<br/>
+            🤖 AI Risk: <span style="color:${rc}">${data.risk_score}% — ${data.risk_level}</span><br/>
+            🆔 Incident ID: <span>#${data.id}</span><br/>
+            🕐 Estimated arrival: <span>4 minutes</span>
+          </div>
+        </div>`;
+    } catch(e) {
+      btn.disabled = false;
+      btn.textContent = 'SOS';
+      document.getElementById('sos-result').innerHTML = `
+        <div class="alert-box error">
+          <div class="alert-title" style="color:var(--red)">⚠ CONNECTION ERROR</div>
+          <div class="alert-row">Cannot reach server. Is Python running?</div>
+        </div>`;
+    }
+  }
+
+  // ── DISPATCH ──
+  const COLORS = {FIRE:'var(--red)',MEDICAL:'var(--orange)',FLOOD:'var(--blue)',CRIME:'var(--yellow)',ACCIDENT:'var(--red)',OTHER:'var(--muted)'};
+  const ICONS  = {FIRE:'🔥',MEDICAL:'🚑',FLOOD:'🌊',CRIME:'🚨',ACCIDENT:'🚗',OTHER:'⚠️'};
+
+  async function loadDispatch() {
+    document.getElementById('incidents-list').innerHTML =
+      '<div class="loading"><span class="spinner"></span>LOADING...</div>';
+    try {
+      const [sR, iR] = await Promise.all([
+        fetch(API + '/incidents/stats/summary'),
+        fetch(API + '/incidents?limit=30')
+      ]);
+      const stats = await sR.json();
+      const list  = await iR.json();
+
+      document.getElementById('stats-row').innerHTML = `
+        <div class="stat-card"><div class="stat-num" style="color:var(--red)">${stats.active}</div><div class="stat-lbl">ACTIVE</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--blue)">${stats.responding}</div><div class="stat-lbl">RESPONDING</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--green)">${stats.resolved}</div><div class="stat-lbl">RESOLVED</div></div>`;
+
+      if (!list.length) {
+        document.getElementById('incidents-list').innerHTML =
+          '<div class="loading">NO INCIDENTS YET<br/>Use CITIZEN tab to report one</div>';
+        return;
+      }
+
+      document.getElementById('incidents-list').innerHTML = list.map(inc => {
+        const col  = COLORS[inc.type] || 'var(--muted)';
+        const icon = ICONS[inc.type]  || '⚠️';
+        const time = new Date(inc.created_at).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
+        const loc  = inc.address || (parseFloat(inc.latitude).toFixed(4)+', '+parseFloat(inc.longitude).toFixed(4));
+        return `
+          <div class="incident-card" onclick="toggleActions(${inc.id})"
+               style="border-color:${inc.status==='ACTIVE'?'var(--red)':'var(--border)'}">
+            <div class="inc-top">
+              <div>
+                <div class="inc-type" style="color:${col}">${icon} ${inc.type}</div>
+                <div class="inc-loc">📍 ${loc} • ${time}</div>
+                <div class="inc-loc" style="margin-top:2px">
+                  Status: <span style="color:${col}">${inc.status}</span>
+                </div>
+              </div>
+              <div class="risk-badge" style="background:${col}22;border:1px solid ${col};color:${col}">
+                AI ${inc.risk_score}%
+              </div>
+            </div>
+            <div id="actions-${inc.id}" style="display:none">
+              <div class="inc-actions">
+                <button class="inc-btn primary" onclick="resolveInc(event,${inc.id})">✓ RESOLVE</button>
+                <button class="inc-btn" style="color:var(--blue);border-color:var(--blue)"
+                  onclick="event.stopPropagation()">📋 NOTES</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    } catch(e) {
+      document.getElementById('incidents-list').innerHTML =
+        '<div class="loading" style="color:var(--red)">⚠ CANNOT CONNECT<br/>Make sure Python is running:<br/>python main.py</div>';
+    }
+  }
+
+  function toggleActions(id) {
+    const el = document.getElementById('actions-' + id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function resolveInc(e, id) {
+    e.stopPropagation();
+    try {
+      await fetch(API + '/incidents/' + id + '/status', {
+        method:'PATCH', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({status:'RESOLVED', message:'Resolved from dispatch'})
+      });
+      loadDispatch();
+    } catch(err) { alert('Connection error'); }
+  }
+
+  // ── RESPONDER ──
+  function setStatus(btn) {
+    document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active-status'));
+    btn.classList.add('active-status');
+  }
+
+  // Auto-refresh dispatch every 20s
+  setInterval(() => {
+    if (document.getElementById('screen-dispatch').classList.contains('active')) loadDispatch();
+  }, 20000);
+</script>
+</body>
+</html>
